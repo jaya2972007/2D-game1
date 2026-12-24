@@ -206,14 +206,16 @@
     const isExpress = !isTraining && state.level >= 2 && Math.random() < 0.28;
     const baseSpeed = isTraining ? 65 : 105 + state.level * 12;
     const speed = isPlayer
-      ? isExpress
-        ? baseSpeed * 1.38
-        : baseSpeed * (isTraining ? 1 : 0.95 + Math.random() * 0.15)
+      ? isTraining
+        ? baseSpeed
+        : isExpress
+          ? baseSpeed * 1.42
+          : baseSpeed * 1.12
       : isTraining
         ? 48
         : isExpress
-          ? baseSpeed * 1.35
-          : baseSpeed;
+          ? baseSpeed * 1.38
+          : baseSpeed * 1.18;
 
     state.trains.push({
       x: SPAWN_X,
