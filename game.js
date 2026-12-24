@@ -315,8 +315,8 @@
         t.smokeTimer = t.isExpress ? 0.06 : 0.11;
       }
 
-      // Check if train enters an active switch
-      if (!t.switching) {
+      // Check if player's train enters an active switch
+      if (!t.switching && t.role === "PLAYER") {
         for (const sw of state.switches) {
           if (sw.active && sw.fromLane === t.lane && prevX < sw.x && t.x >= sw.x) {
             t.switching = {
@@ -461,21 +461,27 @@
       ctx.stroke();
       ctx.restore();
 
-      // Junction node button
+      // Junction node button with clear direction indicator
+      const dirArrow = !sw.active ? "→" : y1 > y0 ? "↘" : "↗";
       ctx.save();
       ctx.beginPath();
-      ctx.arc(x0, y0, 17, 0, Math.PI * 2);
+      ctx.arc(x0, y0, 19, 0, Math.PI * 2);
       ctx.fillStyle = sw.active ? "#f59e0b" : "#1e293b";
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = sw.active ? "#fef3c7" : "#94a3b8";
+      ctx.strokeStyle = sw.active ? "#fef3c7" : "#60a5fa";
       ctx.stroke();
 
       ctx.fillStyle = sw.active ? "#0f172a" : "#f8fafc";
-      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.font = "bold 15px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(String(sw.id), x0, y0 + 0.5);
+      ctx.fillText(dirArrow, x0, y0 + 0.5);
+
+      // Small switch number badge above the node
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.fillText(`SW ${sw.id}`, x0, y0 - 27);
       ctx.restore();
     }
   }
