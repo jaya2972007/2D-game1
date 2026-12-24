@@ -180,9 +180,11 @@
       ? isExpress
         ? baseSpeed * 1.38
         : baseSpeed * (isTraining ? 1 : 0.95 + Math.random() * 0.15)
-      : isExpress
-        ? baseSpeed * 1.35
-        : baseSpeed;
+      : isTraining
+        ? 48
+        : isExpress
+          ? baseSpeed * 1.35
+          : baseSpeed;
 
     state.trains.push({
       x: SPAWN_X,
