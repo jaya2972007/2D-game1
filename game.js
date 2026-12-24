@@ -174,7 +174,13 @@
     const isPlayer = colorIdx === 0;
     const isExpress = state.level >= 2 && Math.random() < 0.28;
     const baseSpeed = 105 + state.level * 12;
-    const speed = isExpress ? baseSpeed * 1.38 : baseSpeed * (0.9 + Math.random() * 0.2);
+    const speed = isPlayer
+      ? isExpress
+        ? baseSpeed * 1.38
+        : baseSpeed * (0.95 + Math.random() * 0.15)
+      : isExpress
+        ? baseSpeed * 1.35
+        : baseSpeed;
 
     state.trains.push({
       x: SPAWN_X,
