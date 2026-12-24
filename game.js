@@ -13,6 +13,7 @@
   const bestEl = document.getElementById("best-val");
   const muteBtn = document.getElementById("mute-btn");
   const pauseBtn = document.getElementById("pause-btn");
+  const restartBtn = document.getElementById("restart-btn");
   const overlay = document.getElementById("overlay");
   const overlayTitle = document.getElementById("overlay-title");
   const overlayDesc = document.getElementById("overlay-desc");
@@ -223,6 +224,8 @@
       toggleSwitch(Number(evt.key));
     } else if (evt.key.toLowerCase() === "p") {
       if (state.running) togglePause();
+    } else if (evt.key.toLowerCase() === "r") {
+      restartGame();
     }
   });
 
@@ -251,18 +254,30 @@
     muteBtn.textContent = muted ? "🔇" : "🔊";
   });
 
-  startBtn.addEventListener("click", () => {
-    if (state.paused && state.running) {
-      togglePause();
-      return;
-    }
+  function startGame() {
     resetGame();
     state.running = true;
     state.paused = false;
     pauseBtn.textContent = "⏸";
     overlay.classList.add("hidden");
+    updateHUD();
+    render();
     state.lastTime = performance.now();
     requestAnimationFrame(loop);
+  }
+
+  function restartGame() {
+    startGame();
+  }
+
+  restartBtn.addEventListener("click", restartGame);
+
+  startBtn.addEventListener("click", () => {
+    if (state.paused && state.running) {
+      togglePause();
+      return;
+    }
+    startGame();
   });
 
   function endGame() {
