@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Train Switch Race</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="hud-left">
+        <h1 class="title">TRAIN SWITCH RACE</h1>
+        <span class="subtitle">Click junctions or press 1–6 to switch tracks</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">COMBO</span>
+          <span id="combo-val" class="stat-value">x1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">LEVEL</span>
+          <span id="level-val" class="stat-value">1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">LIVES</span>
+          <span id="lives-val" class="stat-value">3</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">BEST</span>
+          <span id="best-val" class="stat-value">0</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="pause-btn" class="icon-btn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" width="1100" height="580"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h2 id="overlay-title">TRAIN SWITCH RACE</h2>
+          <p id="overlay-desc">
+            Route each incoming train to its matching colored station on the right.<br />
+            Click any track switch (or press keys <strong>1–6</strong>) to flip the rails and prevent collisions!
+          </p>
+          <div id="overlay-stats" class="overlay-stats hidden">
+            <div>Final Score: <strong id="final-score">0</strong></div>
+            <div>Trains Routed: <strong id="final-routed">0</strong></div>
+          </div>
+          <button id="start-btn" class="primary-btn">START RACE</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
