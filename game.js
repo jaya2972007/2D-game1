@@ -5,8 +5,10 @@
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("score-val");
+  const tierEl = document.getElementById("tier-val");
   const comboEl = document.getElementById("combo-val");
   const levelEl = document.getElementById("level-val");
+  const trainStatusEl = document.getElementById("train-status-val");
   const livesEl = document.getElementById("lives-val");
   const bestEl = document.getElementById("best-val");
   const muteBtn = document.getElementById("mute-btn");
@@ -100,13 +102,39 @@
       ...s,
       active: false // false = straight, true = diverging
     }));
+    // Update popups
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y -= 32 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
     updateHUD();
+  }
+
+  function getTierName(level) {
+    if (level >= 7) return "LEGEND";
+    if (level >= 5) return "MASTER";
+    if (level >= 3) return "EXPRESS";
+    return "ROOKIE";
+  }
+
+  function getTrainStatusText() {
+    if (!state.running) return "READY";
+    if (state.paused) return "PAUSED";
+    if (state.trains.some((t) => t.switching)) return "SWITCHING";
+    if (state.trains.some((t) => t.isExpress)) return "EXPRESS";
+    if (state.trains.length > 0) return `${state.trains.length} ON TRACK`;
+    return "CLEAR";
   }
 
   function updateHUD() {
     scoreEl.textContent = state.score;
+    tierEl.textContent = getTierName(state.level);
     comboEl.textContent = `x${state.combo}`;
     levelEl.textContent = state.level;
+    trainStatusEl.textContent = getTrainStatusText();
     livesEl.textContent = state.lives;
     bestEl.textContent = state.best;
   }
@@ -366,6 +394,8 @@
       pop.life -= dt;
       if (pop.life <= 0) state.popups.splice(i, 1);
     }
+
+    updateHUD();
   }
 
   function drawTracks() {
