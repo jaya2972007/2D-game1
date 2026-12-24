@@ -334,18 +334,44 @@
     startGame();
   });
 
+  function finishRace(winnerRole) {
+    state.running = false;
+    if (state.score > state.best) {
+      state.best = state.score;
+      localStorage.setItem("train_switch_best", String(state.best));
+    }
+    updateHUD();
+
+    if (winnerRole === "PLAYER") {
+      overlayTitle.textContent = "VICTORY!";
+      overlayTitle.style.color = "#22c55e";
+      overlayDesc.textContent = "Your Player train reached the finish line first!";
+      setStatusAlert("PLAYER WINS!", 3.0);
+      playTone(784, 0.18, "sine", 0.1);
+    } else {
+      overlayTitle.textContent = "DEFEAT!";
+      overlayTitle.style.color = "#ef4444";
+      overlayDesc.textContent = "The Rival train reached the finish line first. Try again!";
+      setStatusAlert("RIVAL WINS!", 3.0);
+      playTone(150, 0.3, "sawtooth", 0.1);
+    }
+
+    finalScoreEl.textContent = state.score;
+    finalRoutedEl.textContent = state.routed;
+    overlayStats.classList.remove("hidden");
+    startBtn.textContent = "PLAY AGAIN";
+    overlay.classList.remove("hidden");
+  }
+
   function endGame() {
     state.running = false;
     if (state.score > state.best) {
       state.best = state.score;
       localStorage.setItem("train_switch_best", String(state.best));
     }
-    if (state.statusAlert && state.statusAlert.timer > 0) {
-      state.statusAlert.timer -= dt;
-    }
-
     updateHUD();
     overlayTitle.textContent = "RACE OVER";
+    overlayTitle.style.color = "#f59e0b";
     overlayDesc.textContent = "Too many derailments! Ready for another run?";
     finalScoreEl.textContent = state.score;
     finalRoutedEl.textContent = state.routed;
@@ -413,32 +439,21 @@
         t.angle = 0;
       }
 
-      // Check arrival at shared finish line
+      // Check arrival at shared finish line — first train across wins!
       if (t.x >= FINISH_X) {
-        const correctRoute = t.lane === t.colorIdx;
-        if (correctRoute) {
+        if (t.role === "PLAYER") {
           const pts = (t.isExpress ? 150 : 100) * state.combo;
           state.score += pts;
           state.routed += 1;
           state.combo = Math.min(8, state.combo + 1);
           state.level = 1 + Math.floor(state.routed / 6);
           state.spawnInterval = state.level === 1 ? 4.5 : Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
-          addPopup(FINISH_X - 30, t.y - 24, `GOOD ROUTE! +${pts}`, "#22c55e");
-          setStatusAlert("GOOD ROUTE!", 1.0);
-          playTone(660, 0.12, "sine", 0.09);
+          addPopup(FINISH_X - 30, t.y - 24, `PLAYER WINS! +${pts}`, "#22c55e");
         } else {
-          state.combo = 1;
-          if (state.level > 1) state.lives -= 1;
-          addPopup(FINISH_X - 30, t.y - 24, "WRONG ROUTE!", "#ef4444");
-          setStatusAlert("WRONG ROUTE!", 1.2);
-          playTone(160, 0.22, "sawtooth", 0.1);
+          addPopup(FINISH_X - 30, t.y - 24, "RIVAL WINS!", "#ef4444");
         }
-        state.trains.splice(i, 1);
-        updateHUD();
-        if (state.lives <= 0) {
-          endGame();
-          return;
-        }
+        finishRace(t.role);
+        return;
       }
         if (state.statusAlert && state.statusAlert.timer > 0) {
       state.statusAlert.timer -= dt;
