@@ -136,6 +136,7 @@
     if (blocked) return;
 
     const colorIdx = Math.floor(Math.random() * COLORS.length);
+    const isPlayer = colorIdx === 0;
     const isExpress = state.level >= 2 && Math.random() < 0.28;
     const baseSpeed = 105 + state.level * 12;
     const speed = isExpress ? baseSpeed * 1.38 : baseSpeed * (0.9 + Math.random() * 0.2);
@@ -143,13 +144,15 @@
     state.trains.push({
       x: SPAWN_X,
       y: LANES[lane],
+      angle: 0,
       lane,
       targetLane: lane,
       switching: null, // { fromLane, toLane, startX, endX }
       colorIdx,
+      role: isPlayer ? "PLAYER" : "RIVAL",
       speed,
       isExpress,
-      width: isExpress ? 74 : 62,
+      width: isExpress ? 78 : 66,
       height: 28,
       smokeTimer: 0
     });
@@ -284,24 +287,27 @@
         }
       }
 
-      // Interpolate Y while switching lanes
+      // Interpolate Y and track alignment angle while switching lanes
       if (t.switching) {
-        const progress = Math.min(
-          1,
-          (t.x - t.switching.startX) / (t.switching.endX - t.switching.startX)
-        );
+        const span = t.switching.endX - t.switching.startX;
+        const progress = Math.min(1, (t.x - t.switching.startX) / span);
         const y0 = LANES[t.switching.fromLane];
         const y1 = LANES[t.switching.toLane];
-        // Smoothstep interpolation
+        const dy = y1 - y0;
+        // Smoothstep position and its derivative for tangent angle
         const ease = progress * progress * (3 - 2 * progress);
-        t.y = y0 + (y1 - y0) * ease;
+        const dEase = 6 * progress * (1 - progress);
+        t.y = y0 + dy * ease;
+        t.angle = Math.atan2(dy * dEase, span);
         if (progress >= 1) {
           t.lane = t.switching.toLane;
           t.y = LANES[t.lane];
+          t.angle = 0;
           t.switching = null;
         }
       } else {
         t.y = LANES[t.lane];
+        t.angle = 0;
       }
 
       // Check arrival at shared finish line
@@ -464,40 +470,75 @@
   function drawTrains() {
     for (const t of state.trains) {
       const c = COLORS[t.colorIdx];
+      const hw = t.width / 2;
+      const hh = t.height / 2;
+
       ctx.save();
       ctx.translate(t.x, t.y);
+      ctx.rotate(t.angle);
 
       // Headlight beam
-      const grad = ctx.createLinearGradient(t.width / 2, 0, t.width / 2 + 55, 0);
+      const grad = ctx.createLinearGradient(hw, 0, hw + 55, 0);
       grad.addColorStop(0, "rgba(254, 240, 138, 0.45)");
       grad.addColorStop(1, "rgba(254, 240, 138, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(t.width / 2, -6);
-      ctx.lineTo(t.width / 2 + 55, -18);
-      ctx.lineTo(t.width / 2 + 55, 18);
-      ctx.lineTo(t.width / 2, 6);
+      ctx.moveTo(hw, -6);
+      ctx.lineTo(hw + 55, -18);
+      ctx.lineTo(hw + 55, 18);
+      ctx.lineTo(hw, 6);
       ctx.closePath();
       ctx.fill();
 
-      // Train body
+      // Wheels along the track
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      for (const wx of [-hw + 12, 0, hw - 14]) {
+        ctx.beginPath();
+        ctx.arc(wx, hh - 1, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Locomotive body
       ctx.fillStyle = c.main;
-      ctx.strokeStyle = "#f8fafc";
+      ctx.strokeStyle = t.role === "PLAYER" ? "#bfdbfe" : "#fecaca";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-t.width / 2, -t.height / 2, t.width, t.height, 6);
+      ctx.roundRect(-hw, -hh, t.width - 6, t.height, 6);
       ctx.fill();
       ctx.stroke();
 
+      // Front nose / cowcatcher
+      ctx.fillStyle = c.dark;
+      ctx.beginPath();
+      ctx.moveTo(hw - 6, -hh + 3);
+      ctx.lineTo(hw + 4, 0);
+      ctx.lineTo(hw - 6, hh - 3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Smokestack
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(hw - 20, -hh - 4, 8, 5);
+
       // Cabin window
       ctx.fillStyle = "#0f172a";
-      ctx.fillRect(t.width / 2 - 18, -t.height / 2 + 5, 11, t.height - 10);
+      ctx.fillRect(-hw + 8, -hh + 5, 14, t.height - 10);
 
       // Express stripe
       if (t.isExpress) {
         ctx.fillStyle = "#fef08a";
-        ctx.fillRect(-t.width / 2 + 6, -3, t.width - 28, 6);
+        ctx.fillRect(-hw + 26, -2.5, t.width - 42, 5);
       }
+
+      // Role label (P for Player, R for Rival)
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(t.role === "PLAYER" ? "P" : "R", -hw + 15, 0.5);
 
       ctx.restore();
     }
