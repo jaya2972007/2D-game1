@@ -83,6 +83,7 @@
     switches: [],
     particles: [],
     popups: [],
+    statusAlert: null, // { text, timer }
     lastTime: 0
   };
 
@@ -111,6 +112,10 @@
       if (pop.life <= 0) state.popups.splice(i, 1);
     }
 
+    if (state.statusAlert && state.statusAlert.timer > 0) {
+      state.statusAlert.timer -= dt;
+    }
+
     updateHUD();
   }
 
@@ -124,6 +129,7 @@
   function getTrainStatusText() {
     if (!state.running) return "READY";
     if (state.paused) return "PAUSED";
+    if (state.statusAlert && state.statusAlert.timer > 0) return state.statusAlert.text;
     if (state.trains.some((t) => t.switching)) return "SWITCHING";
     if (state.trains.some((t) => t.isExpress)) return "EXPRESS";
     if (state.trains.length > 0) return `${state.trains.length} ON TRACK`;
@@ -187,10 +193,41 @@
     });
   }
 
+  function setStatusAlert(text, duration = 1.4) {
+    state.statusAlert = { text, timer: duration };
+  }
+
   function toggleSwitch(id) {
     if (!state.running || state.paused) return;
     const sw = state.switches.find((s) => s.id === id);
     if (!sw) return;
+
+    // Prevent switching if a train is currently crossing this junction
+    const trainInJunction = state.trains.some(
+      (t) => t.switching && t.switching.startX === sw.x
+    );
+    if (trainInJunction) {
+      addPopup(sw.x, LANES[sw.fromLane] - 32, "INVALID ROUTE: OCCUPIED!", "#ef4444");
+      setStatusAlert("INVALID ROUTE!");
+      playTone(180, 0.2, "sawtooth", 0.1);
+      updateHUD();
+      return;
+    }
+
+    // Warn if activating this switch routes directly into a train in the merge zone
+    if (!sw.active) {
+      const mergeBlocked = state.trains.some(
+        (t) => t.lane === sw.toLane && t.x > sw.x - 20 && t.x < sw.x + SWITCH_SPAN + 45
+      );
+      if (mergeBlocked) {
+        addPopup(sw.x, LANES[sw.fromLane] - 32, "INVALID ROUTE: BLOCKED!", "#ef4444");
+        setStatusAlert("INVALID ROUTE!");
+        playTone(180, 0.2, "sawtooth", 0.1);
+        updateHUD();
+        return;
+      }
+    }
+
     sw.active = !sw.active;
     playTone(sw.active ? 520 : 380, 0.08, "triangle", 0.09);
   }
@@ -260,6 +297,10 @@
     state.paused = false;
     pauseBtn.textContent = "⏸";
     overlay.classList.add("hidden");
+    if (state.statusAlert && state.statusAlert.timer > 0) {
+      state.statusAlert.timer -= dt;
+    }
+
     updateHUD();
     render();
     state.lastTime = performance.now();
@@ -286,6 +327,10 @@
       state.best = state.score;
       localStorage.setItem("train_switch_best", String(state.best));
     }
+    if (state.statusAlert && state.statusAlert.timer > 0) {
+      state.statusAlert.timer -= dt;
+    }
+
     updateHUD();
     overlayTitle.textContent = "RACE OVER";
     overlayDesc.textContent = "Too many derailments! Ready for another run?";
@@ -366,7 +411,11 @@
         addPopup(FINISH_X - 24, t.y - 24, `+${pts}`, COLORS[t.colorIdx].main);
         playTone(660, 0.12, "sine", 0.09);
         state.trains.splice(i, 1);
-        updateHUD();
+        if (state.statusAlert && state.statusAlert.timer > 0) {
+      state.statusAlert.timer -= dt;
+    }
+
+    updateHUD();
       }
     }
 
@@ -383,7 +432,11 @@
           state.trains.splice(i, 1);
           state.combo = 1;
           state.lives -= 1;
-          updateHUD();
+          if (state.statusAlert && state.statusAlert.timer > 0) {
+      state.statusAlert.timer -= dt;
+    }
+
+    updateHUD();
           if (state.lives <= 0) {
             endGame();
             return;
@@ -410,6 +463,10 @@
       pop.y -= 32 * dt;
       pop.life -= dt;
       if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
+    if (state.statusAlert && state.statusAlert.timer > 0) {
+      state.statusAlert.timer -= dt;
     }
 
     updateHUD();
