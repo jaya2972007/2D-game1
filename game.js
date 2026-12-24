@@ -340,7 +340,9 @@
         // Smoothstep position and its derivative for tangent angle
         const ease = progress * progress * (3 - 2 * progress);
         const dEase = 6 * progress * (1 - progress);
-        t.y = y0 + dy * ease;
+        const minY = Math.min(y0, y1);
+        const maxY = Math.max(y0, y1);
+        t.y = Math.max(minY, Math.min(maxY, y0 + dy * ease));
         t.angle = Math.atan2(dy * dEase, span);
         if (progress >= 1) {
           t.lane = t.switching.toLane;
