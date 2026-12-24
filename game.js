@@ -21,6 +21,8 @@
   const finalScoreEl = document.getElementById("final-score");
   const finalRoutedEl = document.getElementById("final-routed");
   const startBtn = document.getElementById("start-btn");
+  const lvl1Btn = document.getElementById("lvl1-btn");
+  const lvl2Btn = document.getElementById("lvl2-btn");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -35,10 +37,18 @@
     { name: "RED", main: "#ef4444", dark: "#991b1b", rail: "#f87171", glow: "rgba(239, 68, 68, 0.35)" }
   ];
 
-  // 2 interactive junctions connecting the Blue and Red tracks
-  const SWITCH_DEFS = [
+  // Level 1: 2 junctions (Training)
+  const SWITCH_DEFS_L1 = [
     { id: 1, x: 330, fromLane: 0, toLane: 1 },
     { id: 2, x: 670, fromLane: 1, toLane: 0 }
+  ];
+
+  // Level 2: 4 junctions (Challenge)
+  const SWITCH_DEFS_L2 = [
+    { id: 1, x: 220, fromLane: 0, toLane: 1 },
+    { id: 2, x: 420, fromLane: 1, toLane: 0 },
+    { id: 3, x: 620, fromLane: 0, toLane: 1 },
+    { id: 4, x: 800, fromLane: 1, toLane: 0 }
   ];
 
   const SWITCH_SPAN = 120;
@@ -74,6 +84,7 @@
     score: 0,
     combo: 1,
     level: 1,
+    selectedLevel: 1,
     lives: 3,
     routed: 0,
     best: Number(localStorage.getItem("train_switch_best") || 0),
@@ -89,21 +100,28 @@
 
   bestEl.textContent = state.best;
 
+  function getSwitchDefsForLevel(level) {
+    return level >= 2 ? SWITCH_DEFS_L2 : SWITCH_DEFS_L1;
+  }
+
   function resetGame() {
     state.score = 0;
     state.combo = 1;
-    state.level = 1;
+    state.level = state.selectedLevel;
     state.lives = 3;
     state.routed = 0;
     state.spawnTimer = 0.8;
-    state.spawnInterval = 4.5;
+    state.spawnInterval = state.level === 1 ? 4.5 : 2.3;
     state.trains = [];
     state.particles = [];
     state.popups = [];
-    state.switches = SWITCH_DEFS.map((s) => ({
+    state.statusAlert = null;
+    state.switches = getSwitchDefsForLevel(state.level).map((s) => ({
       ...s,
       active: false // false = straight, true = diverging
     }));
+    updateHUD();
+  }
     // Update popups
     for (let i = state.popups.length - 1; i >= 0; i--) {
       const pop = state.popups[i];
@@ -270,7 +288,7 @@
   });
 
   window.addEventListener("keydown", (evt) => {
-    if (evt.key === "1" || evt.key === "2") {
+    if (evt.key >= "1" && evt.key <= "4") {
       toggleSwitch(Number(evt.key));
     } else if (evt.key.toLowerCase() === "p") {
       if (state.running) togglePause();
@@ -324,6 +342,17 @@
   function restartGame() {
     startGame();
   }
+
+  function selectLevel(lvl) {
+    state.selectedLevel = lvl;
+    lvl1Btn.classList.toggle("active", lvl === 1);
+    lvl2Btn.classList.toggle("active", lvl === 2);
+    resetGame();
+    render();
+  }
+
+  lvl1Btn.addEventListener("click", () => selectLevel(1));
+  lvl2Btn.addEventListener("click", () => selectLevel(2));
 
   restartBtn.addEventListener("click", restartGame);
 

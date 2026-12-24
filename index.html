@@ -11,7 +11,7 @@
     <header class="hud">
       <div class="hud-left">
         <h1 class="title">TRAIN SWITCH RACE</h1>
-        <span class="subtitle">Click junctions or press 1–2 to switch tracks</span>
+        <span class="subtitle">Click junctions or press 1–4 to switch tracks</span>
       </div>
       <div class="hud-stats">
         <div class="stat-box">
@@ -61,6 +61,10 @@
           <div id="overlay-stats" class="overlay-stats hidden">
             <div>Final Score: <strong id="final-score">0</strong></div>
             <div>Trains Routed: <strong id="final-routed">0</strong></div>
+          </div>
+          <div class="level-select">
+            <button id="lvl1-btn" class="lvl-btn active" type="button">Level 1: Training (2 Switches)</button>
+            <button id="lvl2-btn" class="lvl-btn" type="button">Level 2: Challenge (4 Switches)</button>
           </div>
           <button id="start-btn" class="primary-btn">START RACE</button>
         </div>
