@@ -96,7 +96,7 @@
     state.lives = 3;
     state.routed = 0;
     state.spawnTimer = 0.8;
-    state.spawnInterval = 2.6;
+    state.spawnInterval = 4.5;
     state.trains = [];
     state.particles = [];
     state.popups = [];
@@ -123,7 +123,8 @@
     if (level >= 7) return "LEGEND";
     if (level >= 5) return "MASTER";
     if (level >= 3) return "EXPRESS";
-    return "ROOKIE";
+    if (level === 2) return "ROOKIE";
+    return "TRAINING";
   }
 
   function getTrainStatusText() {
@@ -172,12 +173,13 @@
 
     const colorIdx = Math.floor(Math.random() * COLORS.length);
     const isPlayer = colorIdx === 0;
-    const isExpress = state.level >= 2 && Math.random() < 0.28;
-    const baseSpeed = 105 + state.level * 12;
+    const isTraining = state.level === 1;
+    const isExpress = !isTraining && state.level >= 2 && Math.random() < 0.28;
+    const baseSpeed = isTraining ? 65 : 105 + state.level * 12;
     const speed = isPlayer
       ? isExpress
         ? baseSpeed * 1.38
-        : baseSpeed * (0.95 + Math.random() * 0.15)
+        : baseSpeed * (isTraining ? 1 : 0.95 + Math.random() * 0.15)
       : isExpress
         ? baseSpeed * 1.35
         : baseSpeed;
@@ -413,7 +415,7 @@
         state.routed += 1;
         state.combo = Math.min(8, state.combo + 1);
         state.level = 1 + Math.floor(state.routed / 6);
-        state.spawnInterval = Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
+        state.spawnInterval = state.level === 1 ? 4.5 : Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
         addPopup(FINISH_X - 24, t.y - 24, `+${pts}`, COLORS[t.colorIdx].main);
         playTone(660, 0.12, "sine", 0.09);
         state.trains.splice(i, 1);
