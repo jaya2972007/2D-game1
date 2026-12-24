@@ -284,6 +284,7 @@
     pauseBtn.textContent = state.paused ? "▶" : "⏸";
     if (state.paused) {
       overlayTitle.textContent = "PAUSED";
+      overlayTitle.style.color = "#f59e0b";
       overlayDesc.textContent = "Press P or click Resume to continue the race.";
       overlayStats.classList.add("hidden");
       startBtn.textContent = "RESUME";
