@@ -132,8 +132,11 @@
     if (state.paused) return "PAUSED";
     if (state.statusAlert && state.statusAlert.timer > 0) return state.statusAlert.text;
     if (state.trains.some((t) => t.switching)) return "SWITCHING";
-    if (state.trains.some((t) => t.isExpress)) return "EXPRESS";
-    if (state.trains.length > 0) return `${state.trains.length} ON TRACK`;
+    if (state.trains.length > 0) {
+      const leadX = Math.max(...state.trains.map((t) => t.x));
+      const pct = Math.max(0, Math.min(100, Math.round((leadX / FINISH_X) * 100)));
+      return `PROGRESS ${pct}%`;
+    }
     return "CLEAR";
   }
 
@@ -412,15 +415,31 @@
 
       // Check arrival at shared finish line
       if (t.x >= FINISH_X) {
-        const pts = (t.isExpress ? 150 : 100) * state.combo;
-        state.score += pts;
-        state.routed += 1;
-        state.combo = Math.min(8, state.combo + 1);
-        state.level = 1 + Math.floor(state.routed / 6);
-        state.spawnInterval = state.level === 1 ? 4.5 : Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
-        addPopup(FINISH_X - 24, t.y - 24, `+${pts}`, COLORS[t.colorIdx].main);
-        playTone(660, 0.12, "sine", 0.09);
+        const correctRoute = t.lane === t.colorIdx;
+        if (correctRoute) {
+          const pts = (t.isExpress ? 150 : 100) * state.combo;
+          state.score += pts;
+          state.routed += 1;
+          state.combo = Math.min(8, state.combo + 1);
+          state.level = 1 + Math.floor(state.routed / 6);
+          state.spawnInterval = state.level === 1 ? 4.5 : Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
+          addPopup(FINISH_X - 30, t.y - 24, `GOOD ROUTE! +${pts}`, "#22c55e");
+          setStatusAlert("GOOD ROUTE!", 1.0);
+          playTone(660, 0.12, "sine", 0.09);
+        } else {
+          state.combo = 1;
+          if (state.level > 1) state.lives -= 1;
+          addPopup(FINISH_X - 30, t.y - 24, "WRONG ROUTE!", "#ef4444");
+          setStatusAlert("WRONG ROUTE!", 1.2);
+          playTone(160, 0.22, "sawtooth", 0.1);
+        }
         state.trains.splice(i, 1);
+        updateHUD();
+        if (state.lives <= 0) {
+          endGame();
+          return;
+        }
+      }
         if (state.statusAlert && state.statusAlert.timer > 0) {
       state.statusAlert.timer -= dt;
     }
