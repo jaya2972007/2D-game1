@@ -22,29 +22,23 @@
   const W = canvas.width;
   const H = canvas.height;
 
-  // 4 parallel railway lanes
-  const LANES = [115, 235, 355, 475];
-  const STATION_X = W - 92;
+  // 2 parallel railway lanes: Blue (top) and Red (bottom)
+  const LANES = [195, 385];
+  const FINISH_X = W - 110;
   const SPAWN_X = -65;
 
   const COLORS = [
-    { name: "RED", main: "#ef4444", dark: "#991b1b", glow: "rgba(239, 68, 68, 0.35)" },
-    { name: "BLUE", main: "#3b82f6", dark: "#1e40af", glow: "rgba(59, 130, 246, 0.35)" },
-    { name: "GREEN", main: "#22c55e", dark: "#166534", glow: "rgba(34, 197, 94, 0.35)" },
-    { name: "GOLD", main: "#f59e0b", dark: "#92400e", glow: "rgba(245, 158, 11, 0.35)" }
+    { name: "BLUE", main: "#3b82f6", dark: "#1e40af", rail: "#60a5fa", glow: "rgba(59, 130, 246, 0.35)" },
+    { name: "RED", main: "#ef4444", dark: "#991b1b", rail: "#f87171", glow: "rgba(239, 68, 68, 0.35)" }
   ];
 
-  // 6 interactive switches connecting adjacent lanes
+  // 2 interactive junctions connecting the Blue and Red tracks
   const SWITCH_DEFS = [
-    { id: 1, x: 250, fromLane: 0, toLane: 1 },
-    { id: 2, x: 380, fromLane: 1, toLane: 2 },
-    { id: 3, x: 510, fromLane: 2, toLane: 3 },
-    { id: 4, x: 640, fromLane: 1, toLane: 0 },
-    { id: 5, x: 760, fromLane: 2, toLane: 1 },
-    { id: 6, x: 880, fromLane: 3, toLane: 2 }
+    { id: 1, x: 330, fromLane: 0, toLane: 1 },
+    { id: 2, x: 670, fromLane: 1, toLane: 0 }
   ];
 
-  const SWITCH_SPAN = 90;
+  const SWITCH_SPAN = 120;
 
   let audioCtx = null;
   let muted = false;
@@ -194,7 +188,7 @@
   });
 
   window.addEventListener("keydown", (evt) => {
-    if (evt.key >= "1" && evt.key <= "6") {
+    if (evt.key === "1" || evt.key === "2") {
       toggleSwitch(Number(evt.key));
     } else if (evt.key.toLowerCase() === "p") {
       if (state.running) togglePause();
@@ -310,29 +304,18 @@
         t.y = LANES[t.lane];
       }
 
-      // Check arrival at station
-      if (t.x >= STATION_X) {
-        if (t.lane === t.colorIdx) {
-          const pts = (t.isExpress ? 150 : 100) * state.combo;
-          state.score += pts;
-          state.routed += 1;
-          state.combo = Math.min(8, state.combo + 1);
-          state.level = 1 + Math.floor(state.routed / 6);
-          state.spawnInterval = Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
-          addPopup(STATION_X - 20, t.y - 20, `+${pts}`, COLORS[t.colorIdx].main);
-          playTone(660, 0.12, "sine", 0.09);
-        } else {
-          state.combo = 1;
-          state.lives -= 1;
-          addPopup(STATION_X - 20, t.y - 20, "WRONG STATION!", "#ef4444");
-          playTone(150, 0.25, "sawtooth", 0.1);
-        }
+      // Check arrival at shared finish line
+      if (t.x >= FINISH_X) {
+        const pts = (t.isExpress ? 150 : 100) * state.combo;
+        state.score += pts;
+        state.routed += 1;
+        state.combo = Math.min(8, state.combo + 1);
+        state.level = 1 + Math.floor(state.routed / 6);
+        state.spawnInterval = Math.max(1.05, 2.6 - (state.level - 1) * 0.18);
+        addPopup(FINISH_X - 24, t.y - 24, `+${pts}`, COLORS[t.colorIdx].main);
+        playTone(660, 0.12, "sine", 0.09);
         state.trains.splice(i, 1);
         updateHUD();
-        if (state.lives <= 0) {
-          endGame();
-          return;
-        }
       }
     }
 
@@ -380,28 +363,33 @@
   }
 
   function drawTracks() {
-    // Background sleepers & rails for each lane
+    // Background sleepers & colored rails for Blue (top) and Red (bottom) tracks
     for (let i = 0; i < LANES.length; i++) {
       const y = LANES[i];
+      const c = COLORS[i];
 
       // Wooden sleepers
       ctx.fillStyle = "#334155";
-      for (let x = 10; x < STATION_X; x += 24) {
-        ctx.fillRect(x, y - 13, 6, 26);
+      for (let x = 10; x < FINISH_X; x += 26) {
+        ctx.fillRect(x, y - 15, 7, 30);
       }
 
-      // Steel rails
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 3;
+      // Colored steel rails
+      ctx.save();
+      ctx.strokeStyle = c.rail;
+      ctx.shadowColor = c.glow;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(0, y - 8);
-      ctx.lineTo(STATION_X, y - 8);
-      ctx.moveTo(0, y + 8);
-      ctx.lineTo(STATION_X, y + 8);
+      ctx.moveTo(0, y - 9);
+      ctx.lineTo(FINISH_X, y - 9);
+      ctx.moveTo(0, y + 9);
+      ctx.lineTo(FINISH_X, y + 9);
       ctx.stroke();
+      ctx.restore();
     }
 
-    // Draw crossover switch tracks
+    // Draw 2 crossover junction tracks
     for (const sw of state.switches) {
       const y0 = LANES[sw.fromLane];
       const y1 = LANES[sw.toLane];
@@ -422,10 +410,10 @@
       ctx.stroke();
       ctx.restore();
 
-      // Switch node button
+      // Junction node button
       ctx.save();
       ctx.beginPath();
-      ctx.arc(x0, y0, 15, 0, Math.PI * 2);
+      ctx.arc(x0, y0, 17, 0, Math.PI * 2);
       ctx.fillStyle = sw.active ? "#f59e0b" : "#1e293b";
       ctx.fill();
       ctx.lineWidth = 2.5;
@@ -433,7 +421,7 @@
       ctx.stroke();
 
       ctx.fillStyle = sw.active ? "#0f172a" : "#f8fafc";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(sw.id), x0, y0 + 0.5);
@@ -442,26 +430,35 @@
   }
 
   function drawStations() {
-    for (let i = 0; i < COLORS.length; i++) {
-      const y = LANES[i];
-      const c = COLORS[i];
+    // Shared finish line spanning both tracks
+    const topY = LANES[0] - 55;
+    const bottomY = LANES[1] + 55;
+    const height = bottomY - topY;
+    const cellSize = 14;
+    const cols = 2;
 
-      ctx.save();
-      ctx.fillStyle = c.dark;
-      ctx.strokeStyle = c.main;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(STATION_X, y - 28, 78, 56, 8);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(c.name, STATION_X + 39, y);
-      ctx.restore();
+    ctx.save();
+    for (let row = 0; row * cellSize < height; row++) {
+      for (let col = 0; col < cols; col++) {
+        ctx.fillStyle = (row + col) % 2 === 0 ? "#f8fafc" : "#0f172a";
+        ctx.fillRect(
+          FINISH_X + col * cellSize,
+          topY + row * cellSize,
+          cellSize,
+          Math.min(cellSize, height - row * cellSize)
+        );
+      }
     }
+
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(FINISH_X, topY, cols * cellSize, height);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 13px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("FINISH", FINISH_X + cellSize, topY - 12);
+    ctx.restore();
   }
 
   function drawTrains() {
