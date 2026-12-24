@@ -92,6 +92,7 @@
     spawnInterval: 2.5,
     trains: [],
     switches: [],
+    blockers: [],
     particles: [],
     popups: [],
     statusAlert: null, // { text, timer }
@@ -120,6 +121,13 @@
       ...s,
       active: false // false = straight, true = diverging
     }));
+    state.blockers =
+      state.level >= 2
+        ? [
+            { x: 320, y: 290, centerY: 290, amplitude: 105, speed: 1.5, phase: 0, width: 22, height: 42 },
+            { x: 710, y: 290, centerY: 290, amplitude: 105, speed: 1.5, phase: Math.PI, width: 22, height: 42 }
+          ]
+        : [];
     updateHUD();
   }
     // Update popups
@@ -493,6 +501,41 @@
       }
     }
 
+    // Update moving blockers smoothly (Level 2+)
+    for (const b of state.blockers) {
+      b.phase += b.speed * dt;
+      b.y = b.centerY + Math.sin(b.phase) * b.amplitude;
+    }
+
+    // Check train-to-blocker collisions
+    for (let i = state.trains.length - 1; i >= 0; i--) {
+      const t = state.trains[i];
+      let hitBlocker = false;
+      for (const b of state.blockers) {
+        if (
+          Math.abs(t.x - b.x) < t.width * 0.45 + b.width * 0.5 &&
+          Math.abs(t.y - b.y) < t.height * 0.45 + b.height * 0.5
+        ) {
+          hitBlocker = true;
+          break;
+        }
+      }
+      if (hitBlocker) {
+        addSmoke(t.x, t.y, 10);
+        addPopup(t.x, t.y - 22, "BLOCKER CRASH!", "#ef4444");
+        setStatusAlert("BLOCKER CRASH!");
+        playTone(120, 0.3, "sawtooth", 0.12);
+        state.trains.splice(i, 1);
+        state.combo = 1;
+        state.lives -= 1;
+        updateHUD();
+        if (state.lives <= 0) {
+          endGame();
+          return;
+        }
+      }
+    }
+
     // Check train-to-train collisions
     for (let i = 0; i < state.trains.length; i++) {
       for (let j = i + 1; j < state.trains.length; j++) {
@@ -750,10 +793,43 @@
     }
   }
 
+  function drawBlockers() {
+    for (const b of state.blockers) {
+      // Predictable vertical guide rail
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.centerY - b.amplitude - 15);
+      ctx.lineTo(b.x, b.centerY + b.amplitude + 15);
+      ctx.stroke();
+      ctx.restore();
+
+      // Hazard blocker body
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.fillStyle = "#f59e0b";
+      ctx.strokeStyle = "#fef3c7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-b.width / 2, -b.height / 2, b.width, b.height, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dark hazard stripes
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(-b.width / 2 + 3, -10, b.width - 6, 6);
+      ctx.fillRect(-b.width / 2 + 3, 4, b.width - 6, 6);
+      ctx.restore();
+    }
+  }
+
   function render() {
     ctx.clearRect(0, 0, W, H);
     drawTracks();
     drawStations();
+    drawBlockers();
     drawTrains();
     drawParticlesAndPopups();
   }
